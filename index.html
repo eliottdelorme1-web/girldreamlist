@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Girl's Dream List ✨</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Poppins", Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #ffd6ec, #e6d4ff, #fff1f8);
+      color: #5a2a4d;
+      overflow-x: hidden;
+    }
+
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle, white 1px, transparent 1px),
+        radial-gradient(circle, #fff7bd 1px, transparent 1px);
+      background-size: 60px 60px, 100px 100px;
+      opacity: 0.6;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+      padding: 30px 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 15px 40px rgba(139, 74, 122, 0.18);
+      margin-bottom: 20px;
+    }
+
+    h1, h2, h3 {
+      text-align: center;
+      margin-top: 0;
+    }
+
+    h1 {
+      font-size: 2.4rem;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 14px 16px;
+      border: none;
+      border-radius: 18px;
+      margin: 8px 0;
+      font-size: 1rem;
+      background: rgba(255, 255, 255, 0.85);
+      color: #5a2a4d;
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 18px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #ff7ac8, #b978ff);
+      color: white;
+      font-weight: bold;
+      font-size: 1rem;
+      box-shadow: 0 8px 20px rgba(180, 80, 170, 0.25);
+      transition: transform 0.15s;
+    }
+
+    button:hover {
+      transform: scale(1.04);
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .idea {
+      margin-top: 18px;
+    }
+
+    .idea-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .idea-title {
+      font-size: 1.35rem;
+      font-weight: bold;
+    }
+
+    .meta {
+      opacity: 0.8;
+      font-size: 0.95rem;
+    }
+
+    .hearts {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+      flex-wrap: wrap;
+    }
+
+    .heart {
+      background: rgba(255,255,255,0.75);
+      color: #ff4fae;
+      border: 1px solid rgba(255,255,255,0.9);
+      padding: 8px 12px;
+      box-shadow: none;
+    }
+
+    .heart:hover {
+      background: #fff0fa;
+    }
+
+    .votes {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.8);
+    }
+
+    .vote-line {
+      background: rgba(255,255,255,0.45);
+      padding: 8px 12px;
+      border-radius: 14px;
+      margin: 6px 0;
+    }
+
+    .logout {
+      background: rgba(255,255,255,0.5);
+      color: #8a3d78;
+      box-shadow: none;
+      margin-bottom: 14px;
+    }
+
+    .empty {
+      text-align: center;
+      opacity: 0.8;
+      padding: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="stars"></div>
+
+  <div class="container">
+
+    <div id="loginPage" class="card">
+      <h1>✨ Girl's Dream List ✨</h1>
+      <p class="center">Welcome cutie 💖 Entre ton prénom pour rejoindre la liste magique.</p>
+
+      <input id="nameInput" placeholder="Ton prénom..." />
+      <div class="center">
+        <button onclick="saveName()">Entrer dans la room 🌙</button>
+      </div>
+    </div>
+
+    <div id="appPage" class="hidden">
+      <div class="center">
+        <button class="logout" onclick="changeName()">Changer de prénom</button>
+      </div>
+
+      <div class="card">
+        <h1>🌸 Girl's Dream List 🌸</h1>
+        <p class="center">Hello <strong id="currentName"></strong> 💕</p>
+      </div>
+
+      <div class="card">
+        <h2>Ajouter une idée ✨</h2>
+        <input id="ideaTitle" placeholder="Ex: Soirée sushi, voyage, spa night..." />
+        <textarea id="ideaDescription" placeholder="Petite description optionnelle..."></textarea>
+        <div class="center">
+          <button onclick="addIdea()">Ajouter l'idée 💖</button>
+        </div>
+      </div>
+
+      <div id="ideasList"></div>
+    </div>
+
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://csirahqmmhngmrsgjjou.supabase.co/rest/v1/";
+    const SUPABASE_ANON_KEY = "sb_publishable_1UekVjxDssmS7K1gcgXbfw_2YbvMQmL";
+
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = localStorage.getItem("dreamListName");
+
+    function hearts(number) {
+      return "💖".repeat(number) + "🤍".repeat(5 - number);
+    }
+
+    function saveName() {
+      const name = document.getElementById("nameInput").value.trim();
+
+      if (!name) {
+        alert("Mets ton prénom d'abord 💕");
+        return;
+      }
+
+      localStorage.setItem("dreamListName", name);
+      currentUser = name;
+      showApp();
+    }
+
+    function changeName() {
+      localStorage.removeItem("dreamListName");
+      currentUser = null;
+      location.reload();
+    }
+
+    function showApp() {
+      document.getElementById("loginPage").classList.add("hidden");
+      document.getElementById("appPage").classList.remove("hidden");
+      document.getElementById("currentName").textContent = currentUser;
+      loadIdeas();
+    }
+
+    async function addIdea() {
+      const title = document.getElementById("ideaTitle").value.trim();
+      const description = document.getElementById("ideaDescription").value.trim();
+
+      if (!title) {
+        alert("Écris une idée d'abord ✨");
+        return;
+      }
+
+      const { error } = await supabaseClient
+        .from("ideas")
+        .insert({
+          title,
+          description,
+          created_by: currentUser
+        });
+
+      if (error) {
+        alert("Erreur: " + error.message);
+        return;
+      }
+
+      document.getElementById("ideaTitle").value = "";
+      document.getElementById("ideaDescription").value = "";
+
+      loadIdeas();
+    }
+
+    async function vote(ideaId, rating) {
+      const { error } = await supabaseClient
+        .from("votes")
+        .upsert({
+          idea_id: ideaId,
+          voter_name: currentUser,
+          rating
+        }, {
+          onConflict: "idea_id,voter_name"
+        });
+
+      if (error) {
+        alert("Erreur vote: " + error.message);
+        return;
+      }
+
+      loadIdeas();
+    }
+
+    async function loadIdeas() {
+      const { data: ideas, error: ideasError } = await supabaseClient
+        .from("ideas")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      const { data: votes, error: votesError } = await supabaseClient
+        .from("votes")
+        .select("*");
+
+      if (ideasError || votesError) {
+        alert("Erreur chargement");
+        return;
+      }
+
+      const list = document.getElementById("ideasList");
+      list.innerHTML = "";
+
+      if (!ideas.length) {
+        list.innerHTML = `
+          <div class="card empty">
+            Aucune idée pour l'instant... sois la première à ajouter un dream ✨
+          </div>
+        `;
+        return;
+      }
+
+      const ideasWithScores = ideas.map(idea => {
+        const ideaVotes = votes.filter(v => v.idea_id === idea.id);
+        const average = ideaVotes.length
+          ? ideaVotes.reduce((sum, v) => sum + v.rating, 0) / ideaVotes.length
+          : 0;
+
+        return {
+          ...idea,
+          votes: ideaVotes,
+          average
+        };
+      });
+
+      ideasWithScores.sort((a, b) => b.average - a.average);
+
+      ideasWithScores.forEach(idea => {
+        const averageText = idea.votes.length
+          ? `${hearts(Math.round(idea.average))} ${idea.average.toFixed(1)}/5`
+          : "Pas encore de vote";
+
+        const votesHtml = idea.votes.length
+          ? idea.votes.map(v => `
+              <div class="vote-line">
+                <strong>${escapeHtml(v.voter_name)}</strong> — ${hearts(v.rating)} ${v.rating}/5
+              </div>
+            `).join("")
+          : `<p class="meta">Personne n'a encore voté 💭</p>`;
+
+        const card = document.createElement("div");
+        card.className = "card idea";
+
+        card.innerHTML = `
+          <div class="idea-header">
+            <div>
+              <div class="idea-title">${escapeHtml(idea.title)}</div>
+              <div class="meta">Proposée par ${escapeHtml(idea.created_by)}</div>
+            </div>
+            <div><strong>${averageText}</strong></div>
+          </div>
+
+          ${idea.description ? `<p>${escapeHtml(idea.description)}</p>` : ""}
+
+          <div class="hearts">
+            <button class="heart" onclick="vote('${idea.id}', 1)">💖 1</button>
+            <button class="heart" onclick="vote('${idea.id}', 2)">💖 2</button>
+            <button class="heart" onclick="vote('${idea.id}', 3)">💖 3</button>
+            <button class="heart" onclick="vote('${idea.id}', 4)">💖 4</button>
+            <button class="heart" onclick="vote('${idea.id}', 5)">💖 5</button>
+          </div>
+
+          <div class="votes">
+            <strong>Votes des girls ✨</strong>
+            ${votesHtml}
+          </div>
+        `;
+
+        list.appendChild(card);
+      });
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    if (currentUser) {
+      showApp();
+    }
+  </script>
+</body>
+</html>
